@@ -11,6 +11,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/mesa" element={<MesaPage />} />
+          <Route path="/jogador/:id/:mode/:body" element={<PlayerPage />} />
           <Route path="/jogador/:payload" element={<PlayerPage />} />
           <Route path="/jogador" element={<PlayerPage />} />
         </Routes>

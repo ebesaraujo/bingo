@@ -13,6 +13,7 @@ export function MesaPage() {
   const [stackStart, setStackStart] = useState(0);
   const [tab, setTab] = useState<MesaTab>('cards');
   const last = state.draws.at(-1);
+  const capturedCards = state.cards.filter((card) => card.status === 'unavailable');
 
   const generate = (count: number) => {
     setStackStart(state.cards.length);
@@ -191,6 +192,33 @@ export function MesaPage() {
               </p>
             </div>
             <DrawBoard drawn={drawnSet} last={last?.number} />
+          </section>
+          <section className="mt-8">
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-amber-200">
+              Cartelas capturadas ({capturedCards.length})
+            </h2>
+            <div className="rounded-2xl border border-amber-500/20 bg-emerald-900/40 p-4">
+              {capturedCards.length === 0 ? (
+                <p className="text-emerald-100/60">
+                  Nenhuma cartela capturada ainda. Confirme a captura na guia Cartelas.
+                </p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {capturedCards.map((card) => (
+                    <li
+                      key={card.id}
+                      className={`rounded-lg px-3 py-2 font-mono text-sm font-bold tracking-widest ${
+                        state.winners.includes(card.id)
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-emerald-950/70 text-amber-100'
+                      }`}
+                    >
+                      {card.id}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
         </div>
       )}

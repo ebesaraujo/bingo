@@ -11,17 +11,26 @@ function winModeFromToken(token: string): WinMode {
   throw new Error('QR Code inválido.');
 }
 
-export function encodeCardPayload(card: Card): string {
-  const body = card.numbers
+function numbersBody(card: Card): string {
+  return card.numbers
     .flat()
     .map((n) => String(n).padStart(2, '0'))
     .join('');
-  return `${card.id}.${MODE_TOKEN[card.winMode]}.${body}`;
+}
+
+/** Payload interno: ID.modo.números — o ID é o código da cartela. */
+export function encodeCardPayload(card: Card): string {
+  return `${card.id}.${MODE_TOKEN[card.winMode]}.${numbersBody(card)}`;
 }
 
 export function decodeCardPayload(payload: string): Card {
   const decoded = decodeURIComponent(payload);
-  const parts = decoded.split('.');
+  const slashParts = decoded.split('/');
+  let dotted = decoded;
+  if (slashParts.length === 3) {
+    dotted = `${slashParts[0]}.${slashParts[1]}.${slashParts[2]}`;
+  }
+  const parts = dotted.split('.');
   let id: string | undefined;
   let body: string | undefined;
   let winMode: WinMode = 'quina';
@@ -49,18 +58,23 @@ export function decodeCardPayload(payload: string): Card {
 }
 
 export function cardQrUrl(card: Card): string {
-  const payload = encodeCardPayload(card);
+  const mode = MODE_TOKEN[card.winMode];
+  const body = numbersBody(card);
   const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}#/jogador/${payload}`;
+  return `${base}#/jogador/${encodeURIComponent(card.id)}/${mode}/${body}`;
 }
 
 /** Extrai o payload da cartela a partir do texto lido no QR (URL ou payload puro). */
 export function payloadFromQrText(raw: string): string {
   const text = raw.trim();
+  const slash = text.match(/#\/jogador\/([^/?#]+)\/([qf])\/(\d{50})/i);
+  if (slash?.[1] && slash[2] && slash[3]) {
+    return `${decodeURIComponent(slash[1])}.${slash[2].toLowerCase()}.${slash[3]}`;
+  }
   const fromHash = text.match(/#\/jogador\/([^/?#]+)/);
   if (fromHash?.[1]) return decodeURIComponent(fromHash[1]);
-  const fromPath = text.match(/\/jogador\/([^/?#]+)/);
+  const fromPath = text.match(/\/jogador\/([^/?#]+(?:\/[^/?#]+)*)/);
   if (fromPath?.[1]) return decodeURIComponent(fromPath[1]);
   decodeCardPayload(text);
-  return text;
+  return text.includes('/') ? text.replaceAll('/', '.') : text;
 }

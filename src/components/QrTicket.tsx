@@ -33,7 +33,13 @@ export function QrTicket({ card, onCapture }: Props) {
       </div>
       {available ? (
         <div className="mx-auto rounded-xl bg-white p-3">
-          <QRCodeSVG value={url} size={180} marginSize={2} level="M" />
+          <QRCodeSVG value={url} size={180} marginSize={2} level="M" title={`Cartela ${card.id}`} />
+          <p className="mt-2 text-center text-[10px] font-semibold uppercase tracking-widest text-emerald-900/70">
+            Código da cartela
+          </p>
+          <p className="text-center font-black text-2xl tracking-[0.18em] text-emerald-950">
+            {card.id}
+          </p>
         </div>
       ) : (
         <div className="mx-auto flex h-[204px] w-[204px] items-center justify-center rounded-xl bg-zinc-800 p-3 text-center">

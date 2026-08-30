@@ -14,7 +14,9 @@ import {
 import { decodeCardPayload, payloadFromQrText } from '../utils/qr';
 
 export function PlayerPage() {
-  const { payload } = useParams();
+  const { payload, id, mode, body } = useParams();
+  const routePayload =
+    id && mode && body ? `${id}.${mode}.${body}` : payload;
   const navigate = useNavigate();
   const [cards, setCards] = useState<Card[]>(() => loadPlayerCards());
   const [marked, setMarked] = useState<Set<number>>(() => new Set(loadMarkedNumbers()));
@@ -50,12 +52,12 @@ export function PlayerPage() {
   };
 
   useEffect(() => {
-    if (!payload) {
+    if (!routePayload) {
       setPayloadError(false);
       return;
     }
     try {
-      const card = decodeCardPayload(payload);
+      const card = decodeCardPayload(routePayload);
       setPayloadError(false);
       setCards((prev) => {
         const existing = prev.findIndex((item) => item.id === card.id);
@@ -70,7 +72,7 @@ export function PlayerPage() {
     } catch {
       setPayloadError(true);
     }
-  }, [payload, navigate]);
+  }, [routePayload, navigate]);
 
   const handleQrText = (text: string): boolean => {
     try {
