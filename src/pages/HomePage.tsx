@@ -16,6 +16,9 @@ export function HomePage() {
           Sou jogador
         </Link>
       </div>
+      <div>
+        <p>@by ebesaraujo@gmail.com</p>
+      </div>
     </main>
   );
 }
