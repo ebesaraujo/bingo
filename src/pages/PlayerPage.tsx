@@ -4,12 +4,10 @@ import { BingoCard } from '../components/BingoCard';
 import { CardStack } from '../components/CardStack';
 import { QrScanner } from '../components/QrScanner';
 import { winModeLabel, type Card } from '../types/bingo';
-import { letterFor } from '../utils/bingo';
+import { findPlayerWinners, letterFor } from '../utils/bingo';
 import {
-  loadMarkedNumbers,
-  loadPlayerCards,
-  saveMarkedNumbers,
-  savePlayerCards,
+  loadPlayerSnapshot,
+  savePlayerSnapshot,
 } from '../utils/playerStorage';
 import { decodeCardPayload, payloadFromQrText } from '../utils/qr';
 
@@ -18,25 +16,42 @@ export function PlayerPage() {
   const routePayload =
     id && mode && body ? `${id}.${mode}.${body}` : payload;
   const navigate = useNavigate();
-  const [cards, setCards] = useState<Card[]>(() => loadPlayerCards());
-  const [marked, setMarked] = useState<Set<number>>(() => new Set(loadMarkedNumbers()));
-  const [lastDrawn, setLastDrawn] = useState<number | null>(null);
+  const [initial] = useState(loadPlayerSnapshot);
+  const [cards, setCards] = useState<Card[]>(initial.cards);
+  const [marked, setMarked] = useState<Set<number>>(() => new Set(initial.marked));
+  const [lastDrawn, setLastDrawn] = useState<number | null>(initial.lastDrawn);
   const [draft, setDraft] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [stackStart, setStackStart] = useState(0);
+  const [stackStart, setStackStart] = useState(initial.stackStart);
   const [payloadError, setPayloadError] = useState(false);
   const [confirmNewGame, setConfirmNewGame] = useState(false);
+  const [acknowledgedWinners, setAcknowledgedWinners] = useState<string[]>(
+    () => initial.acknowledgedWinners,
+  );
+  const [winAlertIds, setWinAlertIds] = useState<string[] | null>(null);
 
   const markedList = useMemo(() => [...marked], [marked]);
+  const winners = useMemo(() => findPlayerWinners(cards, marked), [cards, marked]);
+  const pendingWinKey = winners.filter((id) => !acknowledgedWinners.includes(id)).join(',');
 
   useEffect(() => {
-    savePlayerCards(cards);
-  }, [cards]);
+    savePlayerSnapshot({
+      cards,
+      marked: markedList,
+      lastDrawn,
+      stackStart,
+      acknowledgedWinners,
+    });
+  }, [cards, markedList, lastDrawn, stackStart, acknowledgedWinners]);
 
   useEffect(() => {
-    saveMarkedNumbers(markedList);
-  }, [markedList]);
+    if (!pendingWinKey) {
+      setWinAlertIds((current) => (current == null ? current : null));
+      return;
+    }
+    setWinAlertIds(pendingWinKey.split(','));
+  }, [pendingWinKey]);
 
   const addCard = (card: Card) => {
     setPayloadError(false);
@@ -129,7 +144,21 @@ export function PlayerPage() {
     setStackStart(0);
     setPayloadError(false);
     setConfirmNewGame(false);
+    setAcknowledgedWinners([]);
+    setWinAlertIds(null);
   };
+
+  const dismissWinAlert = () => {
+    if (winAlertIds) {
+      setAcknowledgedWinners((prev) => [...new Set([...prev, ...winAlertIds])]);
+    }
+    setWinAlertIds(null);
+  };
+
+  const winAlertCards = winAlertIds
+    ? cards.filter((card) => winAlertIds.includes(card.id))
+    : [];
+  const winAlertModes = [...new Set(winAlertCards.map((card) => winModeLabel(card.winMode)))];
 
   const scanButton = (
     <button
@@ -186,6 +215,38 @@ export function PlayerPage() {
 
   return (
     <>
+      {winAlertIds && winAlertIds.length > 0 && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-6">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="cartela-batida-titulo"
+            aria-describedby="cartela-batida-codigo"
+            className="w-full max-w-sm rounded-2xl border border-rose-400/40 bg-emerald-950 p-6 text-center shadow-2xl"
+          >
+            <p className="text-xs font-black uppercase tracking-[0.3em] text-rose-300">Bingo</p>
+            <h2 id="cartela-batida-titulo" className="mt-2 text-2xl font-black">
+              Cartela batida
+            </h2>
+            <p
+              id="cartela-batida-codigo"
+              className="mt-4 font-mono text-4xl font-black tracking-[0.18em] text-amber-300"
+            >
+              {winAlertIds.join(' · ')}
+            </p>
+            <p className="mt-3 text-sm text-emerald-100/80">
+              Condição da Mesa: {winAlertModes.join(' · ') || '—'}
+            </p>
+            <button
+              type="button"
+              onClick={dismissWinAlert}
+              className="mt-6 w-full rounded-xl bg-rose-600 px-4 py-3 font-black text-white"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
       {confirmNewGame && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6"
@@ -248,6 +309,12 @@ export function PlayerPage() {
             <p className="text-sm font-black uppercase tracking-widest text-amber-300">
               {[...new Set(cards.map((card) => winModeLabel(card.winMode)))].join(' · ')}
             </p>
+            <p className="text-xs text-emerald-100/50">Progresso gravado automaticamente neste aparelho.</p>
+            {winners.length > 0 && (
+              <p className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-black text-white">
+                Cartela batida: {winners.join(', ')}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => setConfirmNewGame(true)}
@@ -259,7 +326,9 @@ export function PlayerPage() {
           {drawnForm}
           <CardStack
             cards={cards}
+            winners={winners}
             startIndex={stackStart}
+            onIndexChange={setStackStart}
             renderFront={(card) => (
               <BingoCard
                 card={card}

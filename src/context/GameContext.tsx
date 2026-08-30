@@ -2,12 +2,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useReducer,
   type ReactNode,
 } from 'react';
 import type { GameState, WinMode } from '../types/bingo';
 import { findWinners, fullGlobo, generateUniqueCard, letterFor } from '../utils/bingo';
+import { loadMesaGame, saveMesaGame } from '../utils/mesaStorage';
 
 type Action =
   | { type: 'SET_WIN_MODE'; winMode: WinMode }
@@ -45,14 +47,18 @@ function reducer(state: GameState, action: Action): GameState {
     }
     case 'CAPTURE_CARD': {
       if (state.cards.every((card) => card.id !== action.cardId)) return state;
-      return {
-        ...state,
-        cards: state.cards.map((card) =>
-          card.id === action.cardId && card.status === 'available'
-            ? { ...card, status: 'unavailable' }
-            : card,
-        ),
-      };
+      const cards = state.cards.map((card) =>
+        card.id === action.cardId && card.status === 'available'
+          ? { ...card, status: 'unavailable' as const }
+          : card,
+      );
+      const drawn = new Set(state.draws.map((d) => d.number));
+      const winners = findWinners(cards, drawn, state.winMode);
+      const phase =
+        state.phase === 'playing' && (winners.length > 0 || state.remaining.length === 0)
+          ? 'finished'
+          : state.phase;
+      return { ...state, cards, winners, phase };
     }
     case 'START':
       if (state.cards.length === 0) return state;
@@ -103,7 +109,10 @@ interface GameContextValue {
 const GameContext = createContext<GameContextValue | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState);
+  const [state, dispatch] = useReducer(reducer, undefined, () => loadMesaGame() ?? initialState());
+  useEffect(() => {
+    saveMesaGame(state);
+  }, [state]);
   const setWinMode = useCallback((winMode: WinMode) => {
     dispatch({ type: 'SET_WIN_MODE', winMode });
   }, []);

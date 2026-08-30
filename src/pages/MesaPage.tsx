@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CardStack } from '../components/CardStack';
 import { DrawBoard } from '../components/DrawBoard';
 import { QrTicket } from '../components/QrTicket';
 import { useGame } from '../context/GameContext';
 import type { WinMode } from '../types/bingo';
-
-type MesaTab = 'cards' | 'draw';
+import { loadMesaTab, saveMesaTab, type MesaTab } from '../utils/mesaStorage';
 
 export function MesaPage() {
   const { state, setWinMode, addCards, captureCard, startGame, drawNumber, resetGame, drawnSet } = useGame();
   const [stackStart, setStackStart] = useState(0);
-  const [tab, setTab] = useState<MesaTab>('cards');
+  const [tab, setTab] = useState<MesaTab>(() => loadMesaTab() ?? 'cards');
   const last = state.draws.at(-1);
   const capturedCards = state.cards.filter((card) => card.status === 'unavailable');
+
+  useEffect(() => {
+    saveMesaTab(tab);
+  }, [tab]);
 
   const generate = (count: number) => {
     setStackStart(state.cards.length);
@@ -37,6 +40,7 @@ export function MesaPage() {
         <div>
           <Link to="/" className="text-xs uppercase tracking-[0.3em] text-amber-300">Bingo</Link>
           <h1 className="text-3xl font-black">Mesa</h1>
+          <p className="text-xs text-emerald-100/50">Progresso gravado automaticamente neste aparelho.</p>
         </div>
         <button type="button" onClick={handleReset} className="rounded-xl border border-white/20 px-4 py-2 text-sm">
           Novo jogo

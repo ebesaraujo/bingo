@@ -160,5 +160,12 @@ export function findWinners(
   drawn: ReadonlySet<number>,
   winMode: WinMode,
 ): string[] {
-  return cards.filter((card) => hasWon(card, drawn, winMode)).map((c) => c.id);
+  return cards
+    .filter((card) => card.status === 'unavailable' && hasWon(card, drawn, winMode))
+    .map((c) => c.id);
+}
+
+/** Vitória no aparelho do jogador: usa a condição gravada em cada cartela pela Mesa. */
+export function findPlayerWinners(cards: Card[], marked: ReadonlySet<number>): string[] {
+  return cards.filter((card) => hasWon(card, marked, card.winMode)).map((card) => card.id);
 }

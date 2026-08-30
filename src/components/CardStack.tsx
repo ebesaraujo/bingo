@@ -10,6 +10,7 @@ interface Props {
   renderFront: (card: Card) => ReactNode;
   minHeightClass?: string;
   showAvailability?: boolean;
+  onIndexChange?: (index: number) => void;
 }
 
 export function CardStack({
@@ -19,6 +20,7 @@ export function CardStack({
   renderFront,
   minHeightClass,
   showAvailability = false,
+  onIndexChange,
 }: Props) {
   const [index, setIndex] = useState(startIndex);
   const [dragX, setDragX] = useState(0);
@@ -36,6 +38,10 @@ export function CardStack({
     }
     setIndex(Math.min(Math.max(0, startIndex), cards.length - 1));
   }, [startIndex, cards.length]);
+
+  useEffect(() => {
+    onIndexChange?.(index);
+  }, [index, onIndexChange]);
 
   const go = useCallback(
     (dir: -1 | 1) => {
