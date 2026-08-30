@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply min-h-screen bg-emerald-950 font-sans text-amber-50 antialiased;
+}
+
+.bingo-qr-reader video {
+  width: 100% !important;
+  height: 70vh !important;
+  object-fit: cover;
+  border-radius: 1rem;
+}
