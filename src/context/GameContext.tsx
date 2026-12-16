@@ -55,9 +55,7 @@ function reducer(state: GameState, action: Action): GameState {
       const drawn = new Set(state.draws.map((d) => d.number));
       const winners = findWinners(cards, drawn, state.winMode);
       const phase =
-        state.phase === 'playing' && (winners.length > 0 || state.remaining.length === 0)
-          ? 'finished'
-          : state.phase;
+        state.phase === 'playing' && state.remaining.length === 0 ? 'finished' : state.phase;
       return { ...state, cards, winners, phase };
     }
     case 'START':
@@ -85,7 +83,7 @@ function reducer(state: GameState, action: Action): GameState {
         remaining,
         draws,
         winners,
-        phase: winners.length > 0 || remaining.length === 0 ? 'finished' : 'playing',
+        phase: remaining.length === 0 ? 'finished' : 'playing',
       };
     }
     case 'RESET':

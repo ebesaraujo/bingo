@@ -189,7 +189,7 @@ export function MesaPage() {
                 onClick={drawNumber}
                 className="w-full rounded-2xl bg-amber-400 py-3 text-lg font-black text-emerald-950 disabled:opacity-40"
               >
-                Sortear número
+                {state.winners.length > 0 ? 'Continuar jogando' : 'Sortear número'}
               </button>
               <p className="text-sm text-emerald-100/70">
                 {state.draws.length} / 75 · restam {state.remaining.length}

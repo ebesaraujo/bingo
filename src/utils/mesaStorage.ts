@@ -79,9 +79,7 @@ function parseGame(value: unknown): GameState | null {
       : expected;
   const winners = findWinners(cards, drawn, raw.winMode);
   let phase = raw.phase;
-  if (winners.length > 0 && phase === 'playing') {
-    phase = 'finished';
-  } else if (phase === 'finished' && winners.length === 0 && remaining.length > 0) {
+  if (phase === 'finished' && remaining.length > 0) {
     phase = draws.length === 0 ? 'setup' : 'playing';
   }
   return {
